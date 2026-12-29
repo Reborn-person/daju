@@ -1,0 +1,42 @@
+/* 大橘进销存 — 图片/拍照识别开单 */
+.ocr-backdrop { position: fixed; inset: 0; z-index: 1300; background: rgba(28, 24, 20, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 14px 24px; overflow-y: auto; }
+.ocr-modal { background: #fff; border-radius: 14px; width: min(860px, 100%); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; max-height: 92vh; }
+.ocr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 18px 10px; border-bottom: 1px solid var(--border); }
+.ocr-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+.ocr-head p { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.ocr-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.ocr-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--border-strong); border-radius: 10px; background: var(--surface-soft); }
+.ocr-preview { max-width: 100%; max-height: 190px; border-radius: 8px; border: 1px solid var(--border); display: block; }
+.ocr-file-name { font-size: 12px; color: var(--muted); }
+.ocr-hint-input { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; }
+.ocr-status { font-size: 12.5px; color: var(--muted); }
+.ocr-status.is-loading { color: var(--accent-hover); font-weight: 600; }
+.ocr-error { padding: 8px 10px; border-radius: 8px; background: var(--red-soft); border: 1px solid var(--red-border); color: var(--red); font-size: 12.5px; white-space: pre-wrap; }
+.ocr-boundary { display: grid; grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ocr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ocr-field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ocr-field select, .ocr-field input { min-height: 34px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 7px; background: #fff; font-size: 13px; }
+.ocr-warnings { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber); font-size: 12.5px; }
+.ocr-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+.ocr-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ocr-table th { text-align: left; padding: 7px 8px; background: var(--surface-soft); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.ocr-table td { padding: 6px 8px; border-bottom: 1px solid #F1EEE8; vertical-align: top; }
+.ocr-table tr:last-child td { border-bottom: 0; }
+.ocr-table select, .ocr-table input { width: 100%; min-height: 31px; padding: 4px 6px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 12.5px; background: #fff; }
+.ocr-table .ocr-raw { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.ocr-table .ocr-qty { max-width: 84px; text-align: right; }
+.ocr-table .ocr-unit { max-width: 84px; }
+.ocr-table .ocr-price { max-width: 110px; text-align: right; }
+.ocr-row-unmatched td { background: #FFFDF7; }
+.ocr-remove { border: 0; background: transparent; color: var(--red); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; border-radius: 5px; }
+.ocr-remove:hover { background: var(--red-soft); }
+.ocr-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.ocr-foot .ocr-foot-hint { margin-right: auto; font-size: 12px; color: var(--muted); }
+.ocr-close { border: 0; background: transparent; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.ocr-close:hover { background: var(--surface-sunken); color: var(--ink); }
+@media (max-width: 720px) {
+  .ocr-boundary { grid-template-columns: minmax(0, 1fr); }
+  .ocr-backdrop { padding: 8px 6px 16px; }
+  .ocr-body { padding: 12px; }
+  .ocr-head, .ocr-foot { padding-left: 12px; padding-right: 12px; }
+}

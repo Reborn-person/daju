@@ -1,0 +1,27 @@
+# Nginx + Certbot 备选配置（若服务器不用 Caddy）。
+# 1) sudo certbot --nginx -d inventory.example.com  先签发证书
+# 2) 把下面 server 块放到 /etc/nginx/conf.d/daju.conf 后 nginx -t && systemctl reload nginx
+server {
+    listen 80;
+    server_name inventory.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name inventory.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/inventory.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/inventory.example.com/privkey.pem;
+
+    client_max_body_size 2m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 120s;
+    }
+}

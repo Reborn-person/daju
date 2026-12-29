@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "daju-inventory": {
+      "command": "C:\\Python314\\python.exe",
+      "args": [
+        "-X",
+        "utf8",
+        "D:\\大橘进销存\\mcp_entry.py",
+        "--db",
+        "D:\\大橘进销存\\data\\inventory.sqlite3",
+        "--mode",
+        "read"
+      ],
+      "env": {}
+    }
+  }
+}

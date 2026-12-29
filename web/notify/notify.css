@@ -1,0 +1,41 @@
+/* 大橘进销存 — 顶栏通知提醒 */
+.ntf-btn { position: relative; }
+.ntf-badge {
+  position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; line-height: 1;
+  box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
+}
+.ntf-badge.is-danger { background: var(--red); }
+.ntf-panel {
+  position: absolute; right: 0; top: calc(100% + 8px); width: min(400px, calc(100vw - 16px));
+  max-height: min(76vh, 640px); overflow-y: auto; background: #fff; border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow-lg); z-index: 1100; padding: 0;
+}
+.ntf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #fff; z-index: 1; }
+.ntf-head h3 { margin: 0; font-size: 14.5px; font-weight: 800; }
+.ntf-head .ntf-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.ntf-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 12px; }
+.ntf-brief { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ntf-brief-card { border: 1px solid var(--border); border-radius: 9px; background: var(--surface-soft); padding: 8px 10px; }
+.ntf-brief-card .t { font-size: 11.5px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.ntf-brief-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.7; }
+.ntf-brief-row .k { color: var(--muted); }
+.ntf-brief-row .v { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ntf-brief-row .v.good { color: var(--green); }
+.ntf-brief-row .v.bad { color: var(--red); }
+.ntf-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); margin-bottom: 5px; }
+.ntf-section-title .cnt { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.ntf-list { display: flex; flex-direction: column; gap: 5px; }
+.ntf-item { display: flex; flex-direction: column; gap: 2px; text-align: left; width: 100%; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 8px 10px; cursor: pointer; font: inherit; color: inherit; }
+.ntf-item:hover { background: var(--surface-soft); border-color: var(--border-strong); }
+.ntf-item .ti { font-size: 12.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.ntf-item .de { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.ntf-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--amber); flex: none; }
+.ntf-dot.danger { background: var(--red); }
+.ntf-dot.info { background: var(--blue); }
+.ntf-empty { padding: 14px 10px; text-align: center; color: var(--muted); font-size: 12.5px; }
+.ntf-foot { padding: 8px 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--faint); background: var(--surface-soft); border-radius: 0 0 12px 12px; }
+.ntf-error { padding: 8px 10px; border-radius: 8px; background: var(--red-soft); border: 1px solid var(--red-border); color: var(--red); font-size: 12px; }
+.ntf-link-btn { border: 0; background: transparent; color: var(--accent-hover); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px; border-radius: 5px; }
+.ntf-link-btn:hover { background: var(--accent-soft); }

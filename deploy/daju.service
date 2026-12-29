@@ -1,0 +1,23 @@
+[Unit]
+Description=大橘进销存服务 (Daju Inventory)
+After=network.target
+
+[Service]
+Type=simple
+User=daju
+Group=daju
+WorkingDirectory=/srv/daju/app
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONUTF8=1
+Environment=DAJU_PUBLIC_HTTPS=1
+ExecStart=/srv/daju/venv/bin/python3 -X utf8 /srv/daju/app/server.py --host 127.0.0.1 --port 8765 --db /srv/daju/data/inventory.sqlite3
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/srv/daju/data /srv/daju/backups
+
+[Install]
+WantedBy=multi-user.target

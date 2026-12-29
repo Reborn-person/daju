@@ -1,0 +1,57 @@
+/* 大橘进销存 — 报表中心 */
+.rep-page { display: flex; flex-direction: column; gap: 12px; }
+.rep-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rep-metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.rep-metric .k { font-size: 12px; color: var(--muted); }
+.rep-metric .v { margin-top: 4px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.rep-metric .s { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+.rep-metric .v.is-good { color: var(--green); }
+.rep-metric .v.is-bad { color: var(--red); }
+.rep-metric .v.is-accent { color: var(--accent-hover); }
+@media (max-width: 900px) { .rep-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.rep-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rep-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rep-toolbar .input[type="date"] { width: 132px; min-height: 34px; font-size: 12.5px; padding: 0 8px; }
+.rep-toolbar .select { min-height: 34px; font-size: 12.5px; }
+.rep-count { font-size: 12px; color: var(--muted); }
+.rep-hint { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber); font-size: 12.5px; }
+.rep-error { padding: 8px 10px; border-radius: 8px; background: var(--red-soft); border: 1px solid var(--red-border); color: var(--red); font-size: 12.5px; }
+
+.rep-table-wrap { overflow-x: auto; }
+.rep-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rep-table th {
+  text-align: left; padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--ink-2);
+  background: var(--surface-soft); border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.rep-table th.num, .rep-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.rep-table td { padding: 9px 12px; border-bottom: 1px solid #F1EEE8; vertical-align: middle; white-space: nowrap; }
+.rep-table tbody tr:last-child td { border-bottom: 0; }
+.rep-table tbody tr:hover td { background: #FCFBF9; }
+.rep-table td.wrap { white-space: normal; min-width: 140px; }
+.rep-mono { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rep-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.rep-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rep-amount.pos { color: var(--green); }
+.rep-amount.neg { color: var(--red); }
+.rep-empty { padding: 30px 18px; color: var(--muted); font-size: 13px; text-align: center; }
+.rep-foot { padding: 8px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); background: var(--surface-soft); }
+
+/* AI 经营分析弹窗 */
+.rep-ai-backdrop { position: fixed; inset: 0; z-index: 1300; background: rgba(28, 24, 20, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 14px 24px; overflow-y: auto; }
+.rep-ai-modal { background: #fff; border-radius: 14px; width: min(760px, 100%); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; max-height: 92vh; }
+.rep-ai-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 18px 10px; border-bottom: 1px solid var(--border); }
+.rep-ai-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+.rep-ai-head p { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.rep-ai-close { border: 0; background: transparent; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.rep-ai-close:hover { background: var(--surface-sunken); color: var(--ink); }
+.rep-ai-body { padding: 14px 18px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.rep-ai-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.rep-ai-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.rep-ai-controls .input { min-height: 34px; font-size: 12.5px; padding: 0 8px; width: 140px; }
+.rep-ai-hint { font-size: 12px; color: var(--muted); padding-bottom: 8px; }
+.rep-ai-error { padding: 8px 10px; border-radius: 8px; background: var(--red-soft); border: 1px solid var(--red-border); color: var(--red); font-size: 12.5px; white-space: pre-wrap; }
+.rep-ai-result { display: flex; flex-direction: column; gap: 8px; }
+.rep-ai-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rep-ai-meta { font-size: 12px; color: var(--muted); }
+.rep-ai-report { margin: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-soft); font-family: var(--font-sans); font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; color: var(--ink); max-height: 52vh; overflow-y: auto; }

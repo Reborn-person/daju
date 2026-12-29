@@ -1,0 +1,31 @@
+/* 大橘进销存 — 操作日志 */
+.ol-page { display: flex; flex-direction: column; gap: 12px; }
+.ol-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ol-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ol-toolbar .input[type="date"] { width: 132px; min-height: 34px; font-size: 12.5px; padding: 0 8px; }
+.ol-toolbar .select { min-height: 34px; font-size: 12.5px; }
+.ol-toolbar .search-field { min-width: 220px; }
+.ol-count { font-size: 12px; color: var(--muted); }
+.ol-table-wrap { overflow-x: auto; }
+.ol-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ol-table th { text-align: left; padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--ink-2); background: var(--surface-soft); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.ol-table td { padding: 9px 12px; border-bottom: 1px solid #F1EEE8; vertical-align: top; }
+.ol-table tbody tr.ol-row { cursor: pointer; }
+.ol-table tbody tr.ol-row:hover td { background: #FCFBF9; }
+.ol-table tbody tr.ol-row.is-open td { background: var(--accent-softer); }
+.ol-table td.nowrap { white-space: nowrap; }
+.ol-table td.time { color: var(--muted); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ol-actor { font-weight: 600; color: var(--ink); }
+.ol-role { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.ol-cat { display: inline-flex; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: var(--surface-sunken); color: var(--ink-2); }
+.ol-cat.auth { background: var(--blue-soft); color: var(--blue); }
+.ol-cat.account { background: var(--purple-soft); color: var(--purple); }
+.ol-cat.document { background: var(--accent-soft); color: var(--accent-hover); }
+.ol-cat.payment { background: var(--green-soft); color: var(--green); }
+.ol-cat.price { background: var(--amber-soft); color: var(--amber); }
+.ol-detail-row td { background: var(--surface-soft); padding: 0 12px 10px; }
+.ol-detail-pre { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-sunken); font-family: var(--font-mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow: auto; color: var(--ink-2); }
+.ol-empty { padding: 30px 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.ol-error { padding: 8px 10px; border-radius: 8px; background: var(--red-soft); border: 1px solid var(--red-border); color: var(--red); font-size: 12.5px; }
+.ol-foot { padding: 8px 12px; border-top: 1px solid var(--border); background: var(--surface-soft); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ol-pager { display: flex; gap: 6px; align-items: center; }

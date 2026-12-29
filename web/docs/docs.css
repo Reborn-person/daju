@@ -1,0 +1,1037 @@
+/* 大橘进销存 — 开单工作台
+ * 只写布局与页面特有规则；按钮 / 表单 / 分段切换 / 面板 / 标签用 styles.css 的共享组件。
+ * 视觉方向：紧凑的专业单据编辑器（表格 + 字段对齐），不做大圆角卡片墙。 */
+
+.dw-page { container: dw / inline-size; gap: 10px; }
+.dw-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dw-page .page-head { align-items: center; gap: 8px 14px; }
+.dw-page .page-title { font-size: 18px; line-height: 1.25; }
+.dw-page .page-desc { font-size: 12px; color: var(--muted); }
+.dw-page .page-actions .btn { min-height: 34px; }
+
+.dw-status {
+  display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px;
+  font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap;
+}
+.dw-status-new { background: var(--surface-sunken); color: var(--ink-2); }
+.dw-status-draft { background: var(--amber-soft); color: var(--amber); }
+.dw-status-posted { background: var(--green-soft); color: var(--green); }
+.dw-status-void { background: var(--surface-sunken); color: var(--muted); }
+
+/* 单据类型：36-40px 紧凑 segmented，选中才用强调色 */
+.dw-page .dw-kinds {
+  align-self: flex-start; display: inline-flex; max-width: 100%; overflow-x: auto;
+  background: #EDEAE3; border-radius: 8px; padding: 2px; gap: 2px;
+}
+.dw-page .dw-kind-btn {
+  min-height: 34px; padding: 0 12px; border-radius: 6px;
+  font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap;
+}
+.dw-page .dw-kind-btn:hover:not(:disabled) { color: var(--ink); }
+.dw-page .dw-kind-btn.is-active {
+  background: var(--surface); color: var(--accent-hover); font-weight: 700;
+  box-shadow: 0 1px 2px rgba(36, 33, 30, 0.08);
+}
+.dw-page .dw-kind-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* 主栏 + 右侧草稿箱；窄屏时草稿箱落到表单下方 */
+.dw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.dw-grid[data-panel-open="0"] { grid-template-columns: minmax(0, 1fr); }
+@container dw (max-width: 1040px) {
+  .dw-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.dw-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* 两段式单据：扁平边框、8px 圆角、无投影 */
+.dw-card { border-radius: 8px; box-shadow: none; }
+.dw-card .panel-head { align-items: center; gap: 8px 12px; padding: 10px 14px 8px; }
+.dw-card .panel-head h3 { display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--ink); }
+.dw-card .panel-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+.dw-step {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; margin-right: 6px; border-radius: 4px;
+  background: var(--surface-sunken); color: var(--muted);
+  font-size: 11px; font-weight: 700; font-style: normal;
+}
+
+/* 单据抬头（并入开单卡片顶部，大字易读） */
+.dw-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 14px;
+  padding: 12px 14px 12px; background: var(--surface-soft);
+  border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0;
+}
+.dw-meta .field { gap: 5px; }
+.dw-meta .field label { font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+.dw-meta .field.span-all { grid-column: 1 / -1; }
+.dw-meta .input, .dw-meta .select { min-height: 44px; border-radius: 8px; font-size: 15px; }
+.dw-meta .field-hint { font-size: 12.5px; line-height: 1.5; }
+/* 销售 / 采购：抬头只留往来方选择，字段保持紧凑宽度 */
+.dw-meta.dw-meta-compact { grid-template-columns: repeat(auto-fit, minmax(240px, 360px)); }
+
+/* ② 商品明细 */
+.dw-lines-card .panel-head { padding-bottom: 8px; }
+.dw-line-tools { gap: 4px; }
+.dw-table-wrap { overflow-x: auto; border-top: 1px solid var(--border); }
+.dw-table { width: 100%; border-collapse: collapse; min-width: 760px; table-layout: fixed; font-size: 12.5px; }
+.dw-table th {
+  text-align: left; padding: 7px 8px;
+  font-size: 11.5px; font-weight: 600; color: var(--muted);
+  background: var(--surface-soft); border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.dw-table th.num { text-align: right; }
+.dw-table td { padding: 3px 8px; border-bottom: 1px solid #F1EEE8; vertical-align: top; }
+.dw-table tbody tr:last-child td { border-bottom: 0; }
+.dw-table tbody tr:hover td { background: #FCFBF9; }
+.dw-cell { font-variant-numeric: tabular-nums; }
+.dw-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.dw-table .input, .dw-table .select {
+  min-height: 30px; padding: 3px 7px; border-radius: 6px; font-size: 12.5px;
+}
+.dw-table input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+.dw-table .input:disabled, .dw-table .select:disabled { background: var(--surface-soft); }
+.dw-cell-del { text-align: right; vertical-align: middle; }
+.dw-cell-del .icon-btn { width: 28px; height: 28px; border-radius: 6px; }
+.dw-subtotal {
+  font-weight: 600; color: var(--ink); padding-top: 5px; text-align: right;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.dw-cell-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.2; }
+.dw-cell-sub.ok { color: var(--green); }
+.dw-cell-sub.warn { color: var(--amber); }
+.dw-cell-cur-name { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; display: inline-block; vertical-align: bottom; }
+.dw-prod-box { position: relative; }
+.dw-prod-input { width: 100%; }
+.dw-void-mask { opacity: .62; pointer-events: none; }
+
+/* 单价列：自动报价与来源 / 错误贴在同一行下方 */
+.dw-cell-price { min-width: 0; }
+.dw-price-meta {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+  gap: 2px 6px; margin-top: 2px; min-height: 14px;
+}
+.dw-auto-price {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 0;
+  font-size: 11px; color: var(--muted); white-space: nowrap; cursor: pointer;
+}
+.dw-auto-price input { accent-color: var(--accent); margin: 0; width: 12px; height: 12px; }
+.dw-quote-info {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;
+  font-size: 10.5px; line-height: 1.3; color: var(--muted); text-align: right;
+}
+.dw-quote-info[hidden] { display: none; }
+.dw-quote-info.is-ok { color: var(--green); }
+.dw-quote-info.is-loading { color: var(--muted); }
+.dw-quote-info.is-error { color: var(--red); }
+.dw-quote-info > span { overflow-wrap: anywhere; }
+.dw-quote-retry {
+  border: 0; background: none; padding: 0; color: var(--accent-hover);
+  font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; white-space: nowrap;
+}
+
+/* 盘点 / 退货行内细节 */
+.dw-diff { text-align: right; }
+.dw-counted-cell .input + .dw-diff { margin-top: 2px; }
+.dw-counted-cell .input[type="text"] { margin-top: 3px; }
+.dw-return-price { font-weight: 600; color: var(--ink); padding-top: 5px; white-space: nowrap; }
+.dw-return-sub { text-align: right; }
+
+/* 商品检索下拉：挂在 body 上固定定位，不被表格滚动容器裁切 */
+.dw-prod-results {
+  position: fixed; z-index: 130; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px;
+  box-shadow: var(--shadow-md); max-height: 300px; overflow-y: auto;
+}
+.dw-prod-item {
+  padding: 7px 8px; border-radius: 6px; cursor: pointer;
+  display: flex; justify-content: space-between; gap: 10px;
+}
+.dw-prod-item + .dw-prod-item { margin-top: 2px; }
+.dw-prod-item:hover { background: var(--surface-soft); }
+.dw-prod-item.is-cursor, .dw-prod-item[aria-selected="true"] {
+  background: var(--accent-softer); box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+.dw-prod-main { min-width: 0; }
+.dw-prod-main strong { font-size: 13px; display: block; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-prod-main span { font-size: 11px; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-prod-stock { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; flex: none; }
+.dw-prod-stock span { font-size: 11px; color: var(--muted); }
+.dw-drop-empty { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; font-size: 12px; color: var(--muted); }
+
+/* 提示条 + ③ 吸底操作栏（含合计） */
+.dw-notices { display: flex; flex-direction: column; gap: 6px; }
+.dw-notices:empty { display: none; }
+.dw-notices .banner { border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+.dw-error { white-space: pre-wrap; align-items: center; }
+.dw-error-text { flex: 1; min-width: 0; }
+.dw-footbar {
+  position: sticky; bottom: 8px; z-index: 20;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  padding: 9px 12px 9px 14px;
+  background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(8px);
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(36, 33, 30, 0.08);
+}
+.dw-foot-left, .dw-foot-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dw-foot-note { font-size: 12px; color: var(--muted); }
+.dw-foot-note-read { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-foot-note-wrap { flex: 1 1 200px; min-width: 160px; max-width: 440px; display: flex; }
+.dw-foot-note-input { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+.dw-foot-sum { display: inline-flex; align-items: baseline; gap: 6px; margin-right: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dw-foot-sum strong {
+  font-size: 18px; font-weight: 700; color: var(--ink);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+.dw-footbar .btn { min-height: 40px; padding: 0 14px; }
+.dw-footbar .btn-primary { min-height: 42px; padding: 0 20px; font-size: 14px; }
+
+/* 右侧草稿箱：扁平列表，不做逐项卡片 */
+.dw-side { min-width: 0; }
+.dw-side-card { border-radius: 8px; box-shadow: none; }
+.dw-side-card .panel-head { align-items: center; padding: 10px 12px 6px; }
+.dw-side-card .panel-head h3 { font-size: 13px; }
+.dw-side-card .panel-sub { font-size: 11.5px; }
+.dw-filter-chips { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 12px 8px; }
+.dw-filter-chips .chip { padding: 3px 8px; font-size: 11.5px; }
+.dw-draft-list {
+  display: flex; flex-direction: column; gap: 0;
+  max-height: calc(100vh - 300px); min-height: 72px; overflow-y: auto; padding: 0 8px 8px;
+}
+@container dw (max-width: 1040px) {
+  .dw-draft-list { max-height: 300px; }
+}
+.dw-draft-item {
+  position: relative; display: block; width: 100%; text-align: left;
+  padding: 8px 6px 8px 8px; border: 0; border-bottom: 1px solid #F1EEE8; border-radius: 0;
+  background: transparent; color: var(--ink-2); font: inherit; cursor: pointer;
+  transition: background 0.12s ease;
+}
+.dw-draft-item:hover { background: var(--surface-soft); }
+.dw-draft-item.is-active { background: var(--accent-softer); }
+.dw-draft-item.is-active::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px;
+  background: var(--accent); border-radius: 1px;
+}
+.dw-draft-top { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.dw-draft-no { font-size: 12.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-draft-kind { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.dw-draft-sub { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; gap: 6px; }
+
+/* 从档案选品弹窗：独立遮罩类名，避免触发宿主 .modal-backdrop 的 closeModal('') */
+.dw-picker-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(36, 33, 30, 0.36); animation: fadeIn 0.14s ease;
+}
+.dw-picker-modal {
+  width: 100%; max-width: 640px; max-height: calc(100vh - 40px);
+  border-radius: 10px; box-shadow: var(--shadow-lg);
+}
+.dw-picker-modal .modal-head { align-items: center; padding: 12px 16px 10px; }
+.dw-picker-modal .modal-head h2 { font-size: 15px; }
+.dw-picker-modal .modal-body { padding: 12px 16px; }
+.dw-picker-modal .modal-foot { padding: 10px 16px; gap: 8px; }
+.dw-picker-status { margin-right: auto; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-picker-list {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 380px; overflow-y: auto; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border);
+}
+.dw-picker-empty { padding: 16px 6px; }
+.dw-picker-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; cursor: pointer; font: inherit; color: var(--ink-2); text-align: left;
+}
+.dw-picker-item:hover { background: var(--surface-soft); }
+.dw-picker-item.is-cursor { background: var(--accent-softer); border-color: var(--accent-border); }
+.dw-picker-info { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dw-picker-info strong { font-size: 13px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-picker-info span { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-picker-add { flex: none; font-size: 12px; font-weight: 600; color: var(--accent-hover); }
+
+@media (max-width: 760px) {
+  .dw-page { gap: 8px; }
+  .dw-page .page-head { align-items: flex-start; }
+  .dw-page .page-title { font-size: 17px; }
+  .dw-page .dw-kinds { width: 100%; }
+  .dw-meta { grid-template-columns: 1fr 1fr; padding: 10px 10px 12px; gap: 8px 10px; }
+  .dw-meta.dw-meta-compact { grid-template-columns: 1fr 1fr; }
+  .dw-meta .field.span-all { grid-column: 1 / -1; }
+  .dw-meta .input, .dw-meta .select { min-height: 40px; }
+  .dw-card .panel-head { padding: 9px 10px 6px; flex-wrap: wrap; }
+  .dw-line-tools { width: auto; gap: 2px; }
+  .dw-footbar { position: static; padding: 10px; }
+  .dw-foot-left, .dw-foot-right { width: 100%; }
+  .dw-foot-note-wrap { width: 100%; max-width: none; flex: 1 1 100%; }
+  .dw-foot-right { justify-content: flex-end; }
+  .dw-foot-sum { width: 100%; justify-content: flex-end; margin-right: 0; }
+  .dw-footbar .btn-primary { flex: 1 1 140px; }
+  .dw-picker-backdrop { padding: 10px; align-items: flex-end; }
+  .dw-picker-modal { max-height: calc(100dvh - 20px); border-radius: 10px 10px 6px 6px; }
+}
+
+/* 应用内「未保存内容」确认弹窗：替代浏览器原生 confirm */
+.dw-confirm-backdrop {
+  position: fixed; inset: 0; z-index: 9800; background: rgba(36, 33, 30, 0.42);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.dw-confirm-modal {
+  width: min(460px, 95vw); max-height: 90vh; display: flex; flex-direction: column;
+  border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; background: var(--surface);
+}
+.dw-confirm-body { padding: 20px 22px 8px; }
+.dw-confirm-title { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.dw-confirm-text { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; margin: 0 0 8px; }
+.dw-confirm-sub { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.dw-confirm-hint { font-size: 12px; color: var(--muted); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin: 8px 0 4px; line-height: 1.5; }
+.dw-confirm-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 20px 18px; }
+.dw-confirm-foot .btn { min-height: 36px; padding: 0 14px; }
+.dw-confirm-foot .dw-confirm-discard { color: var(--red); margin-right: auto; }
+.dw-confirm-foot .dw-confirm-discard:hover { color: var(--red); text-decoration: underline; }
+
+.dw-stash-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border: 1px solid var(--accent-border); background: var(--accent-softer); color: var(--ink-2); border-radius: 8px; font-size: 12px; margin-bottom: 4px; }
+.dw-stash-actions { display: flex; gap: 6px; flex: none; }
+.dw-confirm-foot { flex-wrap: nowrap; gap: 10px; padding-top: 16px; }
+.dw-confirm-foot .btn { white-space: nowrap; flex: none; }
+@media (max-width: 560px) {
+  .dw-confirm-foot { flex-wrap: wrap; }
+  .dw-confirm-foot .btn-primary { width: 100%; }
+}
+
+
+/* ---------- 开单页单位切换滑块（现代分段控件）与数量换算提示 ---------- */
+.dw-cell.dw-unit-cell { min-width: 0; padding-top: 6px !important; }
+.dw-unit-slider-wrap {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0;
+}
+.dw-unit-slider {
+  display: inline-flex; align-items: center; gap: 2px;
+  background: #F2EFE8; border: 1px solid #E5E0D4; border-radius: 9px; padding: 3px;
+  max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+  box-shadow: inset 0 1px 2px rgba(36, 33, 30, 0.03);
+}
+.dw-unit-slider::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.dw-unit-seg {
+  flex: none; appearance: none; border: 1px solid transparent; background: transparent; cursor: pointer;
+  height: 26px; min-height: 26px; padding: 0 10px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: #6E685E; font-family: inherit;
+  line-height: 1; white-space: nowrap;
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.dw-unit-seg:hover:not(:disabled):not(.is-active) { color: #26221C; background: rgba(255, 255, 255, 0.6); }
+.dw-unit-seg.is-active {
+  background: #FFFFFF !important; color: #C2410C !important; font-weight: 700;
+  border-color: rgba(234, 88, 12, 0.22) !important;
+  box-shadow: 0 1px 3px rgba(36, 33, 30, 0.10), 0 0 0 0.5px rgba(234, 88, 12, 0.08);
+}
+.dw-unit-seg:disabled { opacity: 0.45; cursor: not-allowed; }
+.dw-unit-empty { font-size: 12px; color: var(--muted); padding: 0 6px; }
+
+.dw-unit-add {
+  flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0;
+  border: 1px solid #E3DDD1; border-radius: 8px; background: #FFFFFF;
+  color: #A39B8E; font-size: 16px; font-weight: 500; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .12s ease;
+}
+.dw-unit-add:hover:not(:disabled) { border-color: #F97316; color: #EA580C; background: #FFF7ED; box-shadow: 0 1px 3px rgba(234, 88, 12, .12); }
+.dw-unit-add:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.dw-qty-equiv {
+  margin-top: 3px; font-size: 11px; line-height: 1.35; color: #8A7664;
+  text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;
+  min-height: 14px; overflow: hidden; text-overflow: ellipsis;
+}
+.dw-qty-equiv:empty { display: none; }
+
+/* 单位换算算式弹窗 */
+.dw-ratio-backdrop { z-index: 10600; }
+.dw-ratio-modal {
+  width: min(470px, 94vw); max-height: 92vh; background: var(--surface, #fff);
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 50px rgba(36, 33, 30, 0.18);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.dw-ratio-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 18px 20px 14px; border-bottom: 1px solid #F1EEE8;
+}
+.dw-ratio-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.dw-ratio-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.dw-ratio-body { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 14px; }
+.dw-ratio-equation {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 16px 14px; background: #FAF8F4; border: 1px solid #ECE7DC; border-radius: 12px;
+}
+.dw-ratio-one { font-size: 22px; font-weight: 700; color: var(--ink); }
+.dw-ratio-eq { font-size: 20px; font-weight: 600; color: #A39889; padding: 0 2px; }
+.dw-ratio-modal .dw-ratio-unit-inp,
+.dw-ratio-modal .dw-ratio-num-inp {
+  text-align: center !important; font-weight: 700 !important; font-size: 16px !important;
+  height: 44px; min-height: 44px; border-radius: 9px !important; background: #fff !important;
+  border: 1.5px solid #D8D1C4 !important; color: var(--ink) !important; box-shadow: none !important;
+}
+.dw-ratio-modal .dw-ratio-unit-inp { width: 76px; padding: 0 6px !important; }
+.dw-ratio-modal .dw-ratio-num-inp { width: 74px; padding: 0 6px !important; }
+.dw-ratio-modal .dw-ratio-unit-inp:focus,
+.dw-ratio-modal .dw-ratio-num-inp:focus { border-color: var(--accent) !important; box-shadow: var(--focus-ring) !important; }
+
+.dw-ratio-presets { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.dw-ratio-preset-label { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.dw-chip {
+  border: 1px solid #E6E0D4; background: #fff; color: #6B6256; border-radius: 999px;
+  padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; line-height: 1.4;
+  transition: all .12s ease;
+}
+.dw-chip:hover { border-color: #FDBA74; background: #FFF7ED; color: #C2410C; }
+
+.dw-ratio-hint {
+  padding: 10px 12px; border-radius: 9px; background: #FFF7ED; border: 1px solid #FFEDD5;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.dw-ratio-hint-line { font-size: 13px; font-weight: 700; color: #9A3412; }
+.dw-ratio-hint-sub { font-size: 12px; color: #B45309; }
+.dw-ratio-error {
+  padding: 9px 12px; border-radius: 8px; background: var(--red-soft, #FEF2F2);
+  border: 1px solid #FECACA; color: var(--red, #B91C1C); font-size: 12.5px; line-height: 1.5;
+}
+.dw-ratio-footnote { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.dw-ratio-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 12px 20px 16px; border-top: 1px solid #F1EEE8; background: #FCFBF9;
+}
+
+/* 单位滑块键盘焦点态：清晰外圈，提示可连续按方向键 */
+.dw-unit-slider:focus { outline: none; }
+.dw-unit-slider.is-keyboard-focus,
+.dw-unit-slider:focus-visible {
+  border-color: var(--accent, #EA580C) !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18) !important;
+  background: #FFFDFB;
+}
+@keyframes dwSliderBump {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+}
+.dw-slider-bump { animation: dwSliderBump .18s ease; }
+
+/* ---------- 单价档位滑块（与单位滑块同风格） ---------- */
+
+.dw-price-slider-wrap { width: 100%; min-width: 0; }
+.dw-price-slider::-webkit-scrollbar { display: none; height: 0; }
+.dw-price-seg {
+  flex: 1 1 auto; appearance: none; border: 1px solid transparent; background: transparent; cursor: pointer;
+  min-height: 22px; height: 22px; padding: 0 6px; border-radius: 5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 11px; font-weight: 600; color: #6E685E; font-family: inherit; white-space: nowrap;
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.dw-price-seg:hover:not(:disabled):not(.is-active) { background: rgba(255, 255, 255, 0.65); color: #26221C; }
+.dw-price-seg.is-active {
+  background: #FFF7ED !important; color: #C2410C !important;
+  border-color: rgba(234, 88, 12, 0.28) !important;
+  box-shadow: 0 1px 2px rgba(36, 33, 30, 0.08);
+}
+.dw-price-seg:disabled { opacity: 0.45; cursor: not-allowed; }
+.dw-price-seg-lbl { font-weight: 600; font-size: 10.5px; }
+.dw-price-seg-val { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; }
+.dw-price-slider.is-keyboard-focus, .dw-price-slider:focus-visible {
+  border-color: var(--accent, #EA580C) !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.16) !important; outline: none;
+}
+.dw-cell-price input[aria-label="单价"] { text-align: right; font-weight: 700; }
+.dw-price-meta { margin-top: 2px !important; gap: 6px !important; }
+
+
+/* ---------- 开单页价格档位滑块 ---------- */
+.dw-cell-price .dw-price-inp { font-weight: 700 !important; font-variant-numeric: tabular-nums; text-align: right !important; }
+.dw-price-slider-host { margin-top: 5px; }
+.dw-price-slider-host[hidden] { display: none; }
+.dw-price-slider { display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; justify-content: flex-end; width: auto; background: transparent !important; border: 0 !important; padding: 0 !important; }
+.dw-price-seg {
+  flex: 0 0 auto; width: auto; appearance: none; border: 1px solid #E6E0D4; background: #FAF8F4; color: #6E675C;
+  cursor: pointer; border-radius: 6px; padding: 2px 7px 3px; min-width: 42px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-family: inherit; line-height: 1.15; transition: all .1s ease;
+}
+.dw-price-seg-lbl { font-size: 10px; font-weight: 600; color: inherit; opacity: 0.85; }
+.dw-price-seg-val { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dw-price-seg:hover:not(:disabled):not(.is-active) { background: #F2EDE3; color: #26221C; border-color: #D5CCBD; }
+.dw-price-seg.is-active {
+  background: #FFF1E7 !important; color: #C2410C !important;
+  border-color: rgba(234, 88, 12, 0.45) !important;
+  box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.08);
+}
+.dw-price-seg.is-unset { opacity: 0.45; cursor: not-allowed; background: #F5F3EE; }
+.dw-price-seg.is-cost { border-color: #DDD4C4; }
+.dw-price-seg-temp { border-style: dashed; flex-direction: row; align-items: center; min-height: 32px; font-size: 10.5px; font-weight: 600; }
+.dw-price-seg-temp.is-active {
+  border-style: solid; background: #EA580C !important; color: #FFFFFF !important; border-color: #EA580C !important;
+}
+
+
+/* ---------- 单行紧凑单价与价格档位按钮（输入框在左，档位按钮同一行在右） ---------- */
+.dw-table td.dw-cell-price { vertical-align: middle !important; padding: 6px 5px !important; }
+.dw-table .dw-price-inline-row {
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  justify-content: flex-end !important; gap: 5px !important; width: 100%; min-width: 0; flex-wrap: nowrap;
+}
+.dw-table .dw-price-inline-row .dw-price-inp {
+  flex: 0 0 64px !important; width: 64px !important; min-width: 64px !important; max-width: 64px !important;
+  height: 30px !important; min-height: 30px !important; padding: 0 7px !important;
+  font-size: 13px !important; font-weight: 700 !important; border-radius: 7px !important;
+  text-align: right !important; font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.dw-table .dw-price-inline-row .dw-price-inp::-webkit-outer-spin-button,
+.dw-table .dw-price-inline-row .dw-price-inp::-webkit-inner-spin-button {
+  -webkit-appearance: none !important; margin: 0 !important; display: none !important;
+}
+.dw-table .dw-price-slider-host { margin: 0 !important; flex: 0 1 auto; min-width: 0; }
+.dw-table .dw-price-slider {
+  display: inline-flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  align-items: center !important; justify-content: flex-start !important; gap: 3px !important;
+  background: transparent !important; border: 0 !important; padding: 0 !important; margin: 0 !important;
+  overflow-x: auto; scrollbar-width: none; max-width: 100%;
+}
+.dw-table .dw-price-slider::-webkit-scrollbar { display: none; height: 0; }
+.dw-table .dw-price-slider .dw-price-seg {
+  flex: 0 0 auto !important; width: auto !important; min-width: 0 !important;
+  height: 26px !important; min-height: 26px !important; padding: 0 5px !important;
+  display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
+  gap: 3px !important; border-radius: 6px !important; border: 1px solid #E5E0D4 !important;
+  background: #FAF8F4 !important; color: #6E675C !important; line-height: 1 !important;
+  font-size: 11px !important; cursor: pointer;
+}
+.dw-table .dw-price-slider .dw-price-seg-lbl { font-size: 10.5px !important; font-weight: 600 !important; opacity: 0.85; }
+.dw-table .dw-price-slider .dw-price-seg-val { font-size: 11px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+.dw-table .dw-price-slider .dw-price-seg:hover:not(:disabled):not(.is-active) { background: #F2EDE3 !important; color: #26221C !important; }
+.dw-table .dw-price-slider .dw-price-seg.is-active {
+  background: #FFF1E7 !important; color: #C2410C !important; border-color: rgba(234, 88, 12, 0.45) !important;
+}
+.dw-table .dw-price-slider .dw-price-seg.is-unset { opacity: 0.4 !important; cursor: not-allowed !important; background: #F5F3EE !important; }
+.dw-table .dw-price-slider .dw-price-seg-temp { font-size: 10.5px !important; font-weight: 600 !important; border-style: dashed !important; padding: 0 6px !important; }
+.dw-table .dw-price-slider .dw-price-seg-temp.is-active {
+  background: #EA580C !important; color: #FFFFFF !important; border-color: #EA580C !important; border-style: solid !important;
+}
+.dw-cell-price .dw-quote-info { margin-top: 3px; }
+
+.dw-table .dw-price-inline-row { gap: 4px !important; }
+.dw-table .dw-price-inline-row .dw-price-inp { flex: 0 0 66px !important; width: 66px !important; min-width: 66px !important; }
+.dw-table .dw-price-slider { gap: 2.5px !important; overflow-x: auto !important; flex-wrap: nowrap !important; }
+.dw-table .dw-price-slider .dw-price-seg { padding: 0 4px !important; gap: 2px !important; height: 28px !important; }
+.dw-table .dw-price-slider .dw-price-seg-lbl { font-size: 10px !important; }
+.dw-table .dw-price-slider .dw-price-seg-val { font-size: 11px !important; }
+.dw-table { min-width: 980px; }
+
+.dw-table td.dw-cell-price { padding-right: 12px !important; }
+.dw-table .dw-price-inline-row { padding-right: 2px; }
+
+/* ================= 单位滑块 & 价格滑块统一视觉规范 ================= */
+.dw-table td.dw-unit-cell,
+.dw-table td.dw-cell-price {
+  vertical-align: middle !important;
+  padding: 6px 8px !important;
+}
+.dw-table .dw-unit-slider-wrap { width: 100%; display: flex; align-items: center; gap: 5px; }
+.dw-table .dw-price-inline-row { display: flex !important; align-items: center !important; width: 100%; margin: 0 !important; }
+
+/* 共同轨道：浅暖灰底、圆角 9px、内边距 3px、同高 36px */
+.dw-table .dw-seg-track {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 3px !important;
+  background: #F2EFE8 !important;
+  border: 1px solid #E5E0D4 !important;
+  border-radius: 9px !important;
+  padding: 3px !important;
+  margin: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  box-shadow: inset 0 1px 2px rgba(36, 33, 30, 0.03) !important;
+}
+.dw-table .dw-seg-track::-webkit-scrollbar { display: none !important; height: 0 !important; width: 0 !important; }
+.dw-table .dw-unit-slider { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }
+.dw-table .dw-price-slider-host { flex: 1 1 auto; min-width: 0; margin: 0 !important; }
+.dw-table .dw-price-slider { width: 100% !important; }
+
+/* 共同按钮段：高 28px、圆角 6px、字号 12px、统一间距 */
+.dw-table .dw-seg-btn,
+.dw-table .dw-unit-slider .dw-unit-seg {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 9px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #6B655B !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+.dw-table .dw-seg-btn:hover:not(:disabled):not(.is-active),
+.dw-table .dw-unit-slider .dw-unit-seg:hover:not(:disabled):not(.is-active) {
+  background: rgba(255, 255, 255, 0.65) !important;
+  color: #26221C !important;
+  border-color: transparent !important;
+}
+
+/* 共同选中态：白底凸起 + 橙色文字 + 细橙描边（单位与价格一致） */
+.dw-table .dw-seg-btn.is-active,
+.dw-table .dw-unit-slider .dw-unit-seg.is-active {
+  background: #FFFFFF !important;
+  color: #C2410C !important;
+  font-weight: 700 !important;
+  border-color: rgba(234, 88, 12, 0.32) !important;
+  box-shadow: 0 1px 3px rgba(36, 33, 30, 0.12) !important;
+}
+
+/* 临时价未激活时：与普通段一样的暗字，仅小边框虚线提示；激活时同款白底橙字 */
+.dw-table .dw-price-seg-temp {
+  border-color: rgba(180, 168, 152, 0.35) !important;
+  border-style: dashed !important;
+  color: #8C8478 !important;
+}
+.dw-table .dw-price-seg-temp.is-active {
+  border-style: solid !important;
+  background: #FFFFFF !important;
+  color: #C2410C !important;
+  border-color: rgba(234, 88, 12, 0.38) !important;
+}
+.dw-table .dw-price-seg.is-unset {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+  background: transparent !important;
+}
+.dw-table .dw-price-seg-val {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.dw-table .dw-price-seg-lbl { font-size: 12px !important; font-weight: inherit !important; }
+
+/* 内嵌在价格轨道最左边的单价输入框：融入轨道无独立边框，聚焦时底部亮橙线 */
+.dw-table .dw-price-inp {
+  flex: 0 0 68px !important;
+  width: 68px !important;
+  min-width: 68px !important;
+  max-width: 68px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 6px !important;
+  margin: 0 2px 0 1px !important;
+  border: 1px solid transparent !important;
+  border-bottom-color: rgba(180, 168, 152, 0.55) !important;
+  border-radius: 5px !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  color: var(--ink) !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums !important;
+  box-shadow: none !important;
+  line-height: 1 !important;
+}
+.dw-table .dw-price-inp:hover { background: #FFFFFF !important; border-color: #D9D1C3 !important; }
+.dw-table .dw-price-inp:focus {
+  outline: none !important;
+  background: #FFFFFF !important;
+  border-color: rgba(234, 88, 12, 0.45) !important;
+  border-bottom-color: #EA580C !important;
+  box-shadow: 0 1px 3px rgba(234, 88, 12, 0.14) !important;
+}
+
+/* 单位轨道末尾的 + 号与轨道同高对齐 */
+.dw-table .dw-unit-add {
+  width: 32px !important; height: 36px !important; min-height: 36px !important;
+  border-radius: 9px !important; flex: 0 0 32px !important;
+}
+
+/* 列宽分配：商品紧凑、单位与单价成对滑块对齐 */
+
+.dw-table .dw-seg-track .dw-seg-btn { padding: 0 7px !important; gap: 3px !important; }
+.dw-table .dw-price-inp { flex: 0 0 64px !important; width: 64px !important; min-width: 64px !important; }
+.dw-table .dw-price-slider { scroll-padding-left: 4px; }
+
+/* =====================================================================
+ * 开单卡片（单据抬头 + 商品明细合并为一张卡）+ 大字 / 老花眼友好优化
+ * 只调字号、对比度、点击区域与排版，不改任何操作逻辑。
+ * ===================================================================== */
+.dw-order-card .dw-lines-head { padding: 12px 14px 10px; align-items: center; gap: 8px 14px; }
+.dw-order-card .dw-lines-head-text { min-width: 0; }
+.dw-order-card .dw-lines-head h3 { font-size: 16px; }
+.dw-order-card .dw-lines-head .panel-sub { margin-top: 3px; font-size: 13px; line-height: 1.5; color: #6B6459; }
+.dw-order-card .dw-line-tools { gap: 8px; flex-wrap: wrap; }
+.dw-order-card .dw-line-tools .btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 8px; }
+
+/* 表格：整体放大字号，表头加深，去掉桌面端横向滚动条 */
+.dw-order-card .dw-table { min-width: 720px; font-size: 14px; }
+.dw-order-card .dw-table th { padding: 10px 10px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.dw-order-card .dw-table td { padding: 8px 8px; }
+.dw-order-card .dw-table td.dw-unit-cell,
+.dw-order-card .dw-table td.dw-cell-price { padding: 8px !important; vertical-align: top !important; }
+.dw-order-card .dw-table .input,
+.dw-order-card .dw-table .select { min-height: 40px; padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+.dw-order-card .dw-prod-input { min-height: 40px; font-size: 15px; font-weight: 600; padding: 6px 10px; }
+.dw-order-card .dw-table input[aria-label="数量"] { font-size: 16px; font-weight: 700; }
+.dw-order-card .dw-qty-equiv { font-size: 12.5px; color: #6F6350; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; }
+.dw-order-card .dw-cell-sub { font-size: 12.5px; line-height: 1.45; color: #5E574C; margin-top: 4px; }
+.dw-order-card .dw-cell-sub .dw-cell-cur-name {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13.5px; font-weight: 700; color: var(--ink);
+}
+.dw-order-card .dw-cell-sub .dw-cell-sub-parts { display: block; }
+.dw-order-card .dw-cell-sub.ok { color: var(--green); }
+.dw-order-card .dw-cell-sub.warn { color: var(--amber); font-weight: 600; }
+.dw-order-card .dw-subtotal { font-size: 16px; font-weight: 700; padding-top: 9px; }
+.dw-order-card .dw-table td.dw-cell-del { vertical-align: top !important; padding-top: 9px !important; }
+.dw-order-card .dw-table .dw-cell-del .icon-btn { width: 38px !important; height: 38px !important; border-radius: 8px !important; }
+.dw-order-card .dw-cell-price .dw-quote-info { font-size: 12px; margin-top: 4px; }
+
+/* 单位 / 常用价轨道：更高更大，价格区允许换行，所有常用价按钮一眼看全 */
+.dw-order-card .dw-table .dw-seg-track {
+  height: 46px !important; min-height: 46px !important;
+  border-radius: 10px !important; padding: 4px !important; gap: 4px !important;
+}
+.dw-order-card .dw-table .dw-price-slider.dw-seg-track {
+  height: auto !important; min-height: 46px !important;
+  flex-wrap: wrap !important; overflow: visible !important; row-gap: 4px !important;
+}
+.dw-order-card .dw-table .dw-seg-btn,
+.dw-order-card .dw-table .dw-unit-slider .dw-unit-seg {
+  height: 36px !important; min-height: 36px !important;
+  padding: 0 12px !important; font-size: 14px !important;
+  border-radius: 7px !important; gap: 5px !important;
+  color: #57514A !important;
+}
+.dw-order-card .dw-table .dw-seg-btn.is-active,
+.dw-order-card .dw-table .dw-unit-slider .dw-unit-seg.is-active {
+  background: #FFFFFF !important; color: #C2410C !important; font-weight: 700 !important;
+  border-color: rgba(234, 88, 12, 0.42) !important;
+  box-shadow: 0 1px 3px rgba(36, 33, 30, 0.14) !important;
+}
+.dw-order-card .dw-table .dw-price-seg .dw-price-seg-lbl { font-size: 13px !important; font-weight: 600 !important; opacity: 0.9; }
+.dw-order-card .dw-table .dw-price-seg .dw-price-seg-val { font-size: 13.5px !important; font-weight: 700 !important; }
+.dw-order-card .dw-table .dw-price-seg .dw-price-seg-lbl:only-child { font-size: 13.5px !important; }
+.dw-order-card .dw-table .dw-price-slider .dw-price-seg.is-unset { opacity: 0.5 !important; }
+.dw-order-card .dw-table .dw-price-caption {
+  flex: 0 0 auto; align-self: center; padding: 0 2px 0 3px;
+  font-size: 12px; font-weight: 700; color: #7A7265; white-space: nowrap;
+}
+.dw-order-card .dw-table .dw-price-inline-row .dw-price-inp {
+  flex: 0 0 88px !important; width: 88px !important; min-width: 88px !important; max-width: 88px !important;
+  height: 36px !important; min-height: 36px !important;
+  padding: 0 8px !important;
+  font-size: 15px !important; font-weight: 700 !important;
+  border: 1px solid #D8D1C4 !important;
+  border-bottom-color: #B7AD9C !important;
+  border-radius: 7px !important;
+  background: #FFFFFF !important;
+  color: var(--ink) !important;
+}
+.dw-order-card .dw-table .dw-price-inline-row .dw-price-inp:focus {
+  border-color: var(--accent, #EA580C) !important;
+  box-shadow: var(--focus-ring) !important;
+}
+.dw-order-card .dw-table .dw-price-inp::placeholder { color: #9A9184 !important; font-size: 13px !important; font-weight: 600 !important; }
+.dw-order-card .dw-table .dw-price-inp:disabled { background: var(--surface-soft) !important; }
+.dw-order-card .dw-table .dw-unit-add {
+  width: auto !important; min-width: 0 !important; flex: 0 0 auto !important;
+  height: 46px !important; min-height: 46px !important;
+  padding: 0 10px !important; border-radius: 10px !important;
+  font-size: 13px !important; font-weight: 700 !important; color: #6B6256 !important;
+  white-space: nowrap !important;
+}
+/* 单位列：单位段放不下自动换行全部露出，下方一行「＋换算」按钮 */
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add { flex-wrap: wrap; align-items: stretch; gap: 6px; }
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add .dw-unit-slider {
+  flex: 1 1 100% !important; width: 100% !important;
+  flex-wrap: wrap !important; overflow: visible !important;
+  height: auto !important; min-height: 46px !important;
+}
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add .dw-unit-add {
+  flex: 1 1 auto !important; width: 100% !important;
+  height: 32px !important; min-height: 32px !important;
+  padding: 0 8px !important; border-radius: 8px !important;
+  font-size: 12.5px !important;
+}
+.dw-order-card .dw-table .dw-unit-empty { font-size: 14px; }
+
+/* 商品候选下拉：同步放大 */
+.dw-prod-item { padding: 9px 10px; }
+.dw-prod-main strong { font-size: 15px; }
+.dw-prod-main span { font-size: 12.5px; }
+.dw-prod-stock span { font-size: 12.5px; }
+.dw-drop-empty { font-size: 13px; }
+
+/* 底部操作栏：按钮与备注字号对齐 */
+.dw-footbar .btn { font-size: 14px; }
+.dw-foot-note-input { font-size: 14px; }
+.dw-foot-sum { font-size: 13px; }
+
+@media (max-width: 760px) {
+  .dw-order-card .dw-meta { padding: 10px; }
+  .dw-order-card .dw-lines-head { padding: 10px 10px 8px; }
+  .dw-order-card .dw-table td { padding: 8px 6px; }
+  .dw-meta.dw-meta-compact { grid-template-columns: 1fr 1fr; }
+}
+
+/* =====================================================================
+ * 开单行密度：正在编辑的那一行展开全部控件，其余行收成一行摘要
+ * （摘要仍在原来的列里显示商品 / 单位 / 数量 / 单价 / 小计，不消失不折叠）
+ * ===================================================================== */
+.dw-order-card .dw-table tr.is-compact .dw-edit-only { display: none !important; }
+.dw-order-card .dw-table tr:not(.is-compact) .dw-compact-only { display: none !important; }
+.dw-order-card .dw-table tbody tr.is-compact td { padding: 5px 8px !important; vertical-align: middle !important; height: 52px; }
+.dw-order-card .dw-table tbody tr.is-compact .dw-subtotal { padding-top: 0; font-size: 15px; }
+.dw-order-card .dw-table tbody tr.is-compact .dw-cell-del { padding-top: 5px !important; vertical-align: middle !important; }
+.dw-order-card .dw-table tbody tr.is-compact .dw-cell-del .icon-btn { width: 34px !important; height: 34px !important; }
+.dw-order-card .dw-table tbody tr.is-compact.is-clickable { cursor: pointer; }
+.dw-order-card .dw-table tbody tr.is-compact.is-clickable:hover td,
+.dw-order-card .dw-table tbody tr.is-compact.is-clickable:focus-within td { background: #F8F5EF; }
+.dw-compact-prod { display: flex; align-items: center; gap: 8px; min-width: 0; outline: none; }
+.dw-compact-prod:focus-visible { box-shadow: var(--focus-ring, 0 0 0 3px rgba(234, 88, 12, .25)); border-radius: 6px; }
+.dw-compact-name { font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dw-compact-name.is-empty { color: #9A9184; font-weight: 500; }
+.dw-compact-warn { flex: none; font-size: 12.5px; font-weight: 600; color: var(--amber); white-space: nowrap; }
+.dw-compact-chip {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 10px;
+  border-radius: 7px; border: 1px solid #E0DACD; background: #F2EFE8;
+  font-size: 14px; font-weight: 700; color: #57514A; white-space: nowrap;
+}
+.dw-compact-num { font-size: 16px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dw-compact-price { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 往来方（客户 / 供应商）可搜索下拉：与商品候选一致的自定义列表 UI */
+.dw-partner-results { min-width: 300px; max-width: min(460px, calc(100vw - 16px)); padding: 6px; }
+.dw-partner-item { align-items: center; padding: 10px 10px; }
+.dw-partner-item .dw-prod-main { flex: 1 1 auto; }
+.dw-partner-item .dw-prod-main strong { font-size: 15px; font-weight: 600; }
+.dw-partner-item .dw-prod-main span { font-size: 12.5px; color: #6B6459; }
+.field .dw-partner-input {
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%238a8175' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat; background-position: right 11px center;
+}
+.field .dw-partner-input:focus { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 8l4-4 4 4' fill='none' stroke='%23C2410C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+
+/* 商品候选里的有效信息：缺货库存标橙，列表加宽后完整显示规格/品牌/分类 */
+.dw-prod-stock span.is-zero { color: var(--amber); font-weight: 600; }
+.dw-picker-info span { font-size: 12.5px; }
+
+/* 商品候选：主行「名称 · 规格」+ 下方品牌 / 分类小标签（板式参照模板卡片的 标题 · A4 + 内置 标签） */
+.dw-prod-main .dw-prod-spec,
+.dw-picker-info .dw-prod-spec {
+  display: inline; overflow: visible; text-overflow: clip; white-space: nowrap;
+  font-size: 12.5px; font-weight: 600; color: #7A7265;
+}
+.dw-prod-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; align-items: center; }
+.dw-prod-main .dw-prod-tags,
+.dw-picker-info .dw-prod-tags { display: flex; overflow: visible; text-overflow: clip; white-space: normal; }
+.dw-prod-main .dw-prod-tag,
+.dw-picker-info .dw-prod-tag {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 22px; padding: 0 8px; border-radius: 5px;
+  border: 1px solid #D9D2C5; background: #FAF8F4;
+  font-size: 12px; font-weight: 600; color: #6B6459; white-space: nowrap;
+  overflow: visible; text-overflow: clip; line-height: 1;
+}
+
+/* 输入框内联补全（ghost）：已输入文字占位，匹配补全的文字变色显示在输入框里 */
+.dw-partner-box { position: relative; }
+.dw-ghost {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  display: flex; align-items: center;
+  padding: 0 11px; border: 1px solid transparent; border-radius: 8px;
+  font-size: 15px; line-height: 1.2;
+  pointer-events: none; overflow: hidden; white-space: pre; z-index: 2;
+  background: transparent;
+}
+.dw-ghost[hidden] { display: none; }
+.dw-ghost-typed { visibility: hidden; }
+.dw-ghost-fill { color: #C2410C; font-weight: 600; }
+.dw-prod-ghost { padding: 0 10px; font-weight: 600; }
+.dw-partner-ghost { padding: 0 11px; font-weight: 400; }
+
+/* 下拉列表里命中的关键字变色 */
+.dw-match-hl {
+  background: #FFF1E7; color: #C2410C; font-weight: 700;
+  padding: 0 1px; border-radius: 3px;
+}
+
+/* 商品候选：库存大色块放最前（第一眼先看库存，再看名字），不再显示单价 */
+.dw-prod-results .dw-prod-item { align-items: center; gap: 12px; }
+.dw-prod-stock-badge {
+  flex: 0 0 auto; min-width: 84px; padding: 6px 10px 7px; border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 1px solid transparent; line-height: 1.1; white-space: nowrap;
+}
+.dw-prod-stock-badge.is-ok { background: var(--green-soft); border-color: #BFE3CB; color: var(--green); }
+.dw-prod-stock-badge.is-out { background: var(--accent-soft); border-color: #FDBA74; color: #C2410C; }
+.dw-prod-stock-lbl { font-size: 11px; font-weight: 700; opacity: 0.85; letter-spacing: 0.04em; }
+.dw-prod-stock-val { display: inline-flex; align-items: baseline; gap: 2px; }
+.dw-prod-stock-val strong { font-size: 20px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dw-prod-stock-val span { font-size: 12.5px; font-weight: 700; }
+.dw-prod-results .dw-prod-main { flex: 1 1 auto; }
+
+/* 商品框 + 旁边的方形库存框（大数字 + 单位）：库存一眼可见，副行只留商品名/换算 */
+.dw-prod-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dw-prod-row .dw-prod-box { flex: 1 1 auto; min-width: 0; }
+.dw-stock-box {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 9px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border: 1.5px solid #D9D2C5; background: #FAF8F4; color: #57514A;
+  line-height: 1; cursor: default; user-select: none;
+}
+.dw-stock-box[hidden] { display: none; }
+.dw-stock-box-num { font-size: 19px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dw-stock-box-unit { font-size: 11px; font-weight: 700; opacity: 0.85; margin-top: 1px; }
+.dw-stock-box.is-ok { background: var(--green-soft); border-color: #BFE3CB; color: var(--green); }
+.dw-stock-box.is-warn { background: var(--accent-soft); border-color: #FDBA74; color: #C2410C; }
+
+/* 单位列：＋换算 回到同一行（不再单独占第 2 行），单位段仍自动换行全部露出 */
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add { flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add .dw-unit-slider {
+  flex: 1 1 auto !important; width: auto !important; min-width: 0 !important;
+  flex-wrap: wrap !important; overflow: visible !important;
+  height: auto !important; min-height: 46px !important;
+}
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add .dw-unit-seg { padding: 0 9px !important; }
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add .dw-unit-add {
+  flex: 0 0 auto !important; width: auto !important;
+  height: 46px !important; min-height: 46px !important;
+  padding: 0 9px !important; border-radius: 10px !important;
+  font-size: 13px !important;
+}
+
+/* 单价区去掉「常用价」标题后更紧凑：输入框略窄、档位按钮更紧凑，一屏尽量排成一行 */
+.dw-order-card .dw-table .dw-price-inline-row .dw-price-inp {
+  flex: 0 0 80px !important; width: 80px !important; min-width: 80px !important; max-width: 80px !important;
+}
+.dw-order-card .dw-table .dw-price-slider .dw-price-seg { padding: 0 10px !important; gap: 4px !important; }
+
+/* 单价区再收紧一点：输入框 74px、档位按钮内边距 7px、间距 3px，让输入框 + 5 个档位在常见宽度排成一行 */
+.dw-order-card .dw-table .dw-price-inline-row .dw-price-inp {
+  flex: 0 0 74px !important; width: 74px !important; min-width: 74px !important; max-width: 74px !important;
+  padding: 0 6px !important;
+}
+.dw-order-card .dw-table .dw-price-slider .dw-price-seg { padding: 0 7px !important; gap: 4px !important; }
+.dw-order-card .dw-table .dw-price-slider.dw-seg-track { gap: 3px !important; }
+
+/* 价格轨道内边距与按钮内边距再收紧，确保「输入框 + 售价/二价/最低/进价/临时价」一行排完 */
+.dw-order-card .dw-table .dw-price-slider.dw-seg-track {
+  padding: 2px 3px !important; border-width: 1px !important; column-gap: 2px !important; row-gap: 3px !important;
+}
+.dw-order-card .dw-table .dw-price-slider .dw-price-seg { padding: 0 6px !important; }
+
+/* 商品候选：库存改到右侧的紧凑圆角小标签，名字回到最前 */
+.dw-prod-results .dw-prod-item { align-items: center; gap: 10px; }
+.dw-prod-stock-right {
+  flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 3px;
+  padding: 5px 10px 6px; border-radius: 999px; border: 1px solid transparent;
+  line-height: 1; white-space: nowrap;
+}
+.dw-prod-stock-right.is-ok { background: var(--green-soft); border-color: #BFE3CB; color: var(--green); }
+.dw-prod-stock-right.is-out { background: var(--accent-soft); border-color: #FDBA74; color: #C2410C; }
+.dw-prod-stock-right .dw-prod-stock-lbl { font-size: 11.5px; font-weight: 600; opacity: 0.8; }
+.dw-prod-stock-right .dw-prod-stock-num { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.dw-prod-stock-right .dw-prod-stock-unit { font-size: 12px; font-weight: 700; opacity: 0.9; }
+
+/* 行内商品框旁的方形库存框缩小到 36×36，给商品名多留位置 */
+.dw-stock-box { width: 36px; height: 36px; border-radius: 7px; }
+.dw-stock-box-num { font-size: 15px; }
+.dw-stock-box-unit { font-size: 10px; margin-top: 0; }
+
+/* 单价列略加宽 + 档位按钮更紧凑：该列常见宽度内（1120 卡片）输入框 + 5 个档位一行排完 */
+.dw-order-card .dw-table .dw-price-slider .dw-price-seg { padding: 0 5px !important; }
+.dw-order-card .dw-table .dw-unit-slider-wrap.has-add .dw-unit-add { padding: 0 8px !important; font-size: 12px !important; }
+
+/* ---------- 开单页多单据标签 ---------- */
+.dw-doc-bar { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.dw-doc-tabs {
+  display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%;
+  overflow-x: auto; scrollbar-width: thin; padding: 3px; background: #EDEAE3; border-radius: 9px;
+}
+.dw-doc-tab {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 4px 0 12px; border-radius: 7px;
+  font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
+  cursor: pointer; user-select: none; outline: none; border: 1px solid transparent;
+  transition: background-color .12s ease, color .12s ease;
+}
+.dw-doc-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.45); }
+.dw-doc-tab.is-active {
+  background: #FFFFFF; color: var(--accent-hover); font-weight: 700;
+  border-color: rgba(234, 88, 12, 0.22);
+  box-shadow: 0 1px 2px rgba(36, 33, 30, 0.08);
+}
+.dw-doc-tab:focus-visible { box-shadow: var(--focus-ring); }
+.dw-doc-tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); flex: 0 0 auto; }
+.dw-doc-tab-dot[hidden] { display: none; }
+.dw-doc-tab-label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-doc-tab-close {
+  flex: 0 0 auto; width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent;
+  color: inherit; opacity: 0.55; font-size: 16px; line-height: 1; cursor: pointer; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dw-doc-tab-close:hover { opacity: 1; background: var(--surface-sunken); color: var(--red); }
+.dw-doc-tabs-empty { padding: 0 10px; font-size: 13px; color: var(--muted); }
+.dw-doc-new { position: relative; flex: 0 0 auto; }
+.dw-doc-new-btn { min-height: 36px; font-size: 13.5px; }
+.dw-doc-new-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 190px;
+  display: flex; flex-direction: column; gap: 2px; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: var(--shadow-md);
+}
+.dw-doc-new-menu[hidden] { display: none; }
+.dw-doc-new-kind {
+  display: block; width: 100%; text-align: left; border: 0; background: transparent;
+  padding: 9px 10px; border-radius: 7px; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--ink-2); cursor: pointer;
+}
+.dw-doc-new-kind:hover { background: var(--accent-softer); color: var(--accent-hover); }
+.dw-empty-docs { padding: 28px 22px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.dw-empty-docs h3 { margin: 0; font-size: 16px; }
+@media (max-width: 760px) {
+  .dw-doc-tab-label { max-width: 130px; }
+  .dw-doc-bar { align-items: flex-start; }
+}
+
+/* 标签里的单据类型小标识（销 / 采 / 调 / 盘 / 销退 / 采退） */
+.dw-doc-tab-badge {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 5px; border-radius: 5px;
+  font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: 0.02em;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.dw-doc-tab-badge.kind-sale { background: #FFF1E6; color: #C2410C; border-color: #FDBA74; }
+.dw-doc-tab-badge.kind-purchase { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.dw-doc-tab-badge.kind-transfer { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
+.dw-doc-tab-badge.kind-stocktake { background: #EAF6EE; color: #1E7F43; border-color: #BFE3CB; }
+.dw-doc-tab-badge.kind-sale_return { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+.dw-doc-tab-badge.kind-purchase_return { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+
+/* 去掉开单页页头后：右侧操作（草稿箱 / 新建空白单）与标签栏同行；标签内显示已过账/已作废状态 */
+.dw-doc-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dw-doc-actions .btn { min-height: 36px; font-size: 13.5px; }
+.dw-doc-tab-status { flex: 0 0 auto; height: 20px; padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 5px; }

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F6F2">
+  <title>大橘进销存 · 本地经营工作台</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./ai-models.css">
+  <link rel="stylesheet" href="./warehouse/warehouse.css">
+  <link rel="stylesheet" href="./brands/brands.css">
+  <link rel="stylesheet" href="./ocr.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
+
+  <!-- 登录 / 首次创建管理员：由 auth.js 填充，登录成功后隐藏 -->
+  <div class="auth-gate" id="authGate" hidden></div>
+
+  <div class="app-shell" id="appShell" hidden>
+    <!-- 顶栏：品牌 + 大类导航 + 全局操作 -->
+    <header class="topbar">
+      <button type="button" class="icon-btn mobile-only" data-action="open-mobile-nav" aria-label="打开导航菜单">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+      <a class="brand" href="#/overview" aria-label="大橘进销存 · 回到工作台">
+        <img src="./logo.svg" alt="" width="28" height="28" class="brand-logo">
+        <span class="brand-name">大橘进销存</span>
+        <span class="brand-sub" id="brandLedgerLabel">本地账本</span>
+      </a>
+      <nav class="cat-nav" id="catNav" aria-label="大类导航"></nav>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" data-action="refresh" id="refreshBtn" aria-label="刷新">
+          <svg class="icon icon-16" aria-hidden="true"><use href="#i-refresh"></use></svg>
+          <span>刷新</span>
+        </button>
+        <div class="split-action menu-anchor" role="group" aria-label="新建">
+          <button type="button" class="btn btn-primary" id="topNewBtn" data-action="open-doc-modal" data-kind="sale" title="新建销售出库单" aria-label="新建销售出库单">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-plus"></use></svg>
+            <span>新建单据</span>
+          </button>
+          <button type="button" class="btn btn-primary split-caret" data-action="toggle-new-menu" aria-label="选择要新建的类型" aria-expanded="false" aria-controls="newDocMenu">
+            <svg class="icon icon-14" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+          </button>
+          <div class="dropdown" id="newDocMenu" role="menu" hidden>
+            <div class="dropdown-group-label">单据</div>
+            <button type="button" role="menuitem" data-action="open-doc-modal" data-kind="sale">销售出库单</button>
+            <button type="button" role="menuitem" data-action="open-doc-modal" data-kind="purchase">采购入库单</button>
+            <button type="button" role="menuitem" data-action="open-doc-modal" data-kind="sale_return" data-requires="warehouse">销售退货单（按原单）</button>
+            <button type="button" role="menuitem" data-action="open-doc-modal" data-kind="purchase_return" data-requires="warehouse">采购退货单（按原单）</button>
+            <button type="button" role="menuitem" data-action="open-doc-modal" data-kind="transfer" data-requires="warehouse" hidden>库存调拨单</button>
+            <button type="button" role="menuitem" data-action="open-doc-modal" data-kind="stocktake" data-requires="warehouse" hidden>库存盘点单</button>
+            <button type="button" role="menuitem" data-action="open-ocr-order" id="ocrOrderEntry">图片 / 拍照识别开单</button>
+            <div class="dropdown-group-label">档案</div>
+            <button type="button" role="menuitem" data-action="open-product-modal">新建商品</button>
+            <button type="button" role="menuitem" data-action="new-partner" data-kind="customer" data-requires="trade" hidden>新建客户</button>
+            <button type="button" role="menuitem" data-action="new-partner" data-kind="supplier" data-requires="trade" hidden>新建供应商</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" data-action="toggle-ai" aria-controls="aiPanel" aria-expanded="false" id="topAiBtn" title="打开或关闭 AI 助手" aria-label="打开或关闭 AI 助手">
+          <svg class="icon icon-16" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+          <span class="hide-xs">AI 助手</span>
+        </button>
+        <div class="menu-anchor" id="userMenu">
+          <button type="button" class="btn btn-ghost user-chip" data-action="toggle-user-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenuList" title="当前账号">
+            <svg class="icon icon-16" aria-hidden="true"><use href="#i-users"></use></svg>
+            <span id="userChipName" class="hide-xs">账号</span>
+          </button>
+          <div class="dropdown" id="userMenuList" role="menu" hidden>
+            <div class="dropdown-group-label" id="userMenuRole">当前账号</div>
+            <button type="button" role="menuitem" data-action="open-change-password">修改密码</button>
+            <button type="button" role="menuitem" data-action="logout">退出登录</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="offline-banner" id="connBanner" role="status" hidden>
+      <svg class="icon icon-16" aria-hidden="true"><use href="#i-alert"></use></svg>
+      <span id="connBannerText">暂时无法连接本地服务，正在保留当前表单内容。</span>
+      <button type="button" class="btn btn-sm btn-secondary" data-action="refresh">重试连接</button>
+    </div>
+
+    <div class="app-body">
+      <!-- 左侧子菜单：只显示当前大类下的功能 -->
+      <aside class="subnav" id="subnav" aria-label="子导航">
+        <div class="subnav-drawer-head">
+          <strong>大橘进销存</strong>
+          <button type="button" class="icon-btn" data-action="close-mobile-nav" aria-label="关闭导航菜单">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="subnav-cats" id="subnavCats" aria-label="大类导航"></div>
+        <div class="subnav-scroll" id="subnavGroups"></div>
+        <div class="subnav-foot">
+          <div class="ledger-status" id="ledgerStatus">
+            <span class="status-dot" id="syncDot"></span>
+            <span id="syncLabel">正在连接账本…</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 移动端抽屉遮罩 -->
+      <div class="scrim" id="navScrim" data-action="close-mobile-nav" hidden></div>
+
+      <!-- 主工作区 -->
+      <main id="mainContent" class="main-content" tabindex="-1">
+        <!-- 工作台 › 经营概览 -->
+        <section id="view-overview" class="view is-active" aria-labelledby="overviewTitle">
+          <div class="page-head">
+            <div class="page-title-wrap">
+              <h1 class="page-title" id="overviewTitle">经营概览</h1>
+              <p class="page-desc" id="todayLabel"></p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-secondary" data-action="open-doc-workspace" data-kind="purchase">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                <span>采购入库</span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-action="open-doc-workspace" data-kind="sale">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-cart"></use></svg>
+                <span>销售出库</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="metrics-grid" id="overviewMetrics">
+            <div class="metric-card skeleton-box" aria-hidden="true"></div>
+            <div class="metric-card skeleton-box" aria-hidden="true"></div>
+            <div class="metric-card skeleton-box" aria-hidden="true"></div>
+            <div class="metric-card skeleton-box" aria-hidden="true"></div>
+          </div>
+
+          <div class="overview-grid">
+            <section class="panel chart-panel" aria-labelledby="chartTitle">
+              <div class="panel-head chart-panel-head">
+                <div>
+                  <h2 id="chartTitle">购销趋势</h2>
+                  <p class="panel-sub" id="chartSummary">按单据成交净额统计，退货已冲减</p>
+                </div>
+                <div class="segmented chart-range" role="group" aria-label="趋势时间范围">
+                  <button type="button" class="is-active" data-chart-range="7" aria-pressed="true">近 7 天</button>
+                  <button type="button" data-chart-range="30" aria-pressed="false">近 30 天</button>
+                </div>
+              </div>
+              <div class="chart-kpis" id="chartKpis">
+                <div class="chart-kpi">
+                  <span class="chart-kpi-label"><i class="legend-dot dot-sale"></i>销售额</span>
+                  <strong class="chart-kpi-value" id="kpiSaleValue">¥0.00</strong>
+                </div>
+                <div class="chart-kpi">
+                  <span class="chart-kpi-label"><i class="legend-dot dot-purchase"></i>采购额</span>
+                  <strong class="chart-kpi-value" id="kpiPurchaseValue">¥0.00</strong>
+                </div>
+                <div class="chart-kpi chart-kpi-diff">
+                  <span class="chart-kpi-label">销售 − 采购</span>
+                  <span class="chart-kpi-diff-val" id="kpiDiffValue">¥0.00</span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="trendChartWrap"></div>
+              <div class="chart-tooltip" id="chartTooltip" role="status" aria-live="polite" hidden></div>
+            </section>
+
+            <div class="overview-side">
+              <section class="panel restock-panel" aria-labelledby="restockTitle">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="restockTitle">待补货提醒</h2>
+                    <p class="panel-sub" id="restockSub">库存不高于预警线的商品</p>
+                  </div>
+                  <button type="button" class="btn btn-text btn-sm" data-action="goto-low-stock">全部</button>
+                </div>
+                <div id="restockList" class="restock-list"></div>
+              </section>
+              <section class="panel moves-panel" aria-labelledby="movesTitle">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="movesTitle">最近库存流水</h2>
+                    <p class="panel-sub" id="movesSub">最近 5 条出入库变动</p>
+                  </div>
+                  <button type="button" class="btn btn-text btn-sm" data-action="goto-movements">全部</button>
+                </div>
+                <div id="recentMoves" class="moves-list"></div>
+              </section>
+            </div>
+          </div>
+
+          <section class="panel recent-panel" aria-labelledby="recentDocTitle">
+            <div class="panel-head">
+              <div>
+                <h2 id="recentDocTitle">最近单据</h2>
+                <p class="panel-sub" id="recentDocSub">最新出入库记录</p>
+              </div>
+              <button type="button" class="btn btn-text btn-sm" data-action="goto-documents">查看全部单据</button>
+            </div>
+            <div id="recentDocs"></div>
+          </section>
+        </section>
+
+        <!-- 库存 › 商品库存 -->
+        <section id="view-products" class="view" aria-labelledby="productsTitle" hidden>
+          <div class="page-head">
+            <div class="page-title-wrap">
+              <h1 class="page-title" id="productsTitle">商品库存</h1>
+              <p class="page-desc">每种商品的当前库存与预警状态，点「入库」「出库」直接开单</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" id="importProducts" class="btn btn-secondary" hidden>导入商品资料</button>
+              <button type="button" class="btn btn-primary" data-action="open-product-modal">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-plus"></use></svg>
+                <span>新建商品</span>
+              </button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div class="search-field">
+              <svg class="icon icon-16" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input type="search" id="productSearch" placeholder="商品名称、SKU、品牌或条码…" aria-label="搜索商品名称、编码、品牌或条码" autocomplete="off">
+              <button type="button" class="icon-btn icon-btn-xs search-clear" data-action="clear-product-search" aria-label="清空搜索" hidden>
+                <svg class="icon icon-14" aria-hidden="true"><use href="#i-x"></use></svg>
+              </button>
+            </div>
+            <div class="toolbar-right">
+              <select id="productBrand" class="select product-filter" aria-label="筛选品牌"><option value="">全部品牌</option></select>
+              <select id="productCategory" class="select product-filter" aria-label="筛选品类"><option value="">全部品类</option></select>
+              <label class="check-chip">
+                <input type="checkbox" id="lowStockOnly">
+                <span>仅看低库存</span>
+                <span class="chip-count" id="lowStockCount">0</span>
+              </label>
+              <span class="muted-count" id="productCountLabel"></span>
+            </div>
+          </div>
+          <section class="panel flush" aria-label="商品列表">
+            <div id="productsTableWrap"></div>
+          </section>
+        </section>
+
+        <!-- 业务 › 单据 -->
+        <section id="view-documents" class="view" aria-labelledby="documentsTitle" hidden>
+          <div class="page-head">
+            <div class="page-title-wrap">
+              <h1 class="page-title" id="documentsTitle">单据</h1>
+              <p class="page-desc">所有已过账的出入库单据，点行查看详情、打印或按原单退货</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-secondary" id="docDraftBoxBtn" data-action="open-doc-workspace-drafts" title="查看和继续编辑未过账草稿">草稿箱</button>
+              <button type="button" class="btn btn-secondary" id="printSelected" hidden>批量打印</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div class="segmented" role="tablist" aria-label="单据类型筛选">
+              <button type="button" role="tab" aria-selected="true" class="is-active" data-doc-filter="all">全部</button>
+              <button type="button" role="tab" aria-selected="false" data-doc-filter="sale">销售出库</button>
+              <button type="button" role="tab" aria-selected="false" data-doc-filter="purchase">采购入库</button>
+              <button type="button" role="tab" aria-selected="false" data-doc-filter="transfer" data-doc-filter-requires="warehouse">调拨</button>
+              <button type="button" role="tab" aria-selected="false" data-doc-filter="stocktake" data-doc-filter-requires="warehouse">盘点</button>
+              <button type="button" role="tab" aria-selected="false" data-doc-filter="sale_return" data-doc-filter-requires="warehouse">销退</button>
+              <button type="button" role="tab" aria-selected="false" data-doc-filter="purchase_return" data-doc-filter-requires="warehouse">采退</button>
+            </div>
+            <div class="toolbar-right">
+              <div class="search-field search-sm">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" id="docSearch" placeholder="搜索单据名称、商品、往来方…" aria-label="搜索单据" autocomplete="off">
+              </div>
+              <input type="date" id="docDateFrom" class="input" style="width:130px;min-height:34px;font-size:12.5px;padding:0 8px" title="开始日期" aria-label="开始日期">
+              <span class="muted-count">至</span>
+              <input type="date" id="docDateTo" class="input" style="width:130px;min-height:34px;font-size:12.5px;padding:0 8px" title="结束日期" aria-label="结束日期">
+              <span class="muted-count" id="docCountLabel"></span>
+            </div>
+          </div>
+          <section class="panel flush" aria-label="单据列表">
+            <div id="documentsTableWrap"></div>
+          </section>
+        </section>
+
+        <!-- 业务 › 库存流水 -->
+        <section id="view-movements" class="view" aria-labelledby="movementsTitle" hidden>
+          <div class="page-head">
+            <div class="page-title-wrap">
+              <h1 class="page-title" id="movementsTitle">库存流水</h1>
+              <p class="page-desc">每次出入库、调拨、盘点留下的库存变动记录</p>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div class="segmented" role="tablist" aria-label="流水类型筛选">
+              <button type="button" role="tab" aria-selected="true" class="is-active" data-mov-filter="all">全部变动</button>
+              <button type="button" role="tab" aria-selected="false" data-mov-filter="in">入库</button>
+              <button type="button" role="tab" aria-selected="false" data-mov-filter="out">出库</button>
+              <button type="button" role="tab" aria-selected="false" data-mov-filter="return" data-mov-filter-requires="warehouse">退货</button>
+              <button type="button" role="tab" aria-selected="false" data-mov-filter="adjust" data-mov-filter-requires="warehouse">调拨 / 盘点</button>
+            </div>
+            <div class="toolbar-right">
+              <div class="search-field search-sm">
+                <svg class="icon icon-16" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" id="movSearch" placeholder="搜索商品、编码或单号…" aria-label="搜索库存流水" autocomplete="off">
+              </div>
+              <span class="muted-count" id="movCountLabel"></span>
+            </div>
+          </div>
+          <section class="panel flush" aria-label="流水列表">
+            <div id="movementsTableWrap"></div>
+          </section>
+        </section>
+
+        <!-- 设置 -->
+        <section id="view-settings" class="view" aria-labelledby="settingsTitle" hidden>
+          <div class="page-head">
+            <div class="page-title-wrap">
+              <h1 class="page-title" id="settingsTitle">设置</h1>
+              <p class="page-desc" id="settingsDesc"></p>
+            </div>
+          </div>
+          <div id="settingsBody" class="settings-layout"></div>
+        </section>
+      </main>
+
+      <!-- AI 助手右侧面板 -->
+      <aside class="ai-panel" id="aiPanel" aria-label="AI 经营助手" hidden>
+        <div class="ai-head">
+          <div class="ai-title-wrap">
+            <span class="ai-mark" aria-hidden="true">
+              <svg class="icon icon-18"><use href="#i-sparkles"></use></svg>
+            </span>
+            <div>
+              <h2>AI 经营助手</h2>
+              <p class="ai-status-line" id="aiStatusLine">正在检查配置…</p>
+            </div>
+          </div>
+          <div class="ai-head-actions">
+            <button type="button" class="btn btn-sm btn-secondary" data-action="open-ai-settings" title="前往 设置 › AI 模型">模型设置</button>
+            <button type="button" class="icon-btn" data-action="clear-chat" aria-label="清空对话记录" title="清空对话记录">
+              <svg class="icon icon-16" aria-hidden="true"><use href="#i-trash"></use></svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="toggle-ai" aria-label="关闭 AI 助手">
+              <svg class="icon icon-16" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="ai-mode-banner" id="aiModeBanner" hidden></div>
+
+        <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+
+        <form class="ai-composer" id="aiForm" novalidate>
+          <div class="cmp-bar" id="cmpModelBar"></div>
+          <div class="ai-suggestions" id="aiSuggestions">
+            <button type="button" class="suggestion-chip" data-prompt="查一下当前所有商品的库存">查当前库存</button>
+            <button type="button" class="suggestion-chip" data-prompt="列出最近的出入库单据">最近单据</button>
+            <button type="button" class="suggestion-chip" data-prompt="列出所有商品和低库存预警">商品与预警</button>
+            <button type="button" class="suggestion-chip" data-prompt="请分析本月经营情况，结合销售、采购、库存、毛利和风险提醒给我一份经营分析报告">经营分析</button>
+          </div>
+          <label class="sr-only" for="aiInput">输入给 AI 助手的指令</label>
+          <div class="composer-box">
+            <textarea id="aiInput" rows="2" maxlength="2000" placeholder="输入指令，例如：帮我把可乐入库 24 瓶，单价 2.5 元"></textarea>
+            <div class="composer-bottom">
+              <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+              <div class="composer-actions" style="display:flex;align-items:center;gap:6px">
+                <button type="button" class="btn btn-secondary btn-sm" id="aiVoiceBtn" title="语音输入（需要浏览器支持麦克风）" aria-label="语音输入">
+                  <svg class="icon icon-14" aria-hidden="true"><use href="#i-mic"></use></svg>
+                  <span id="aiVoiceLabel">语音</span>
+                </button>
+                <button type="submit" class="btn btn-primary btn-sm" id="aiSendBtn">
+                  <span>发送</span>
+                  <svg class="icon icon-14" aria-hidden="true"><use href="#i-send"></use></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="ai-disclaimer">已开启多轮上下文记忆；开启「写前确认」时，AI 的写操作会先给出执行计划，经你确认后才执行。</p>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 商品建档弹窗 -->
+  <!-- 旧版紧凑制单弹窗：仅在未安装单据模块时作为兜底 -->
+  <div class="modal-backdrop" id="docModal" hidden>
+    <div class="modal order-modal" role="dialog" aria-modal="true" aria-labelledby="docModalTitle">
+      <div class="modal-head">
+        <div><h2 id="docModalTitle">新建单据</h2><p class="modal-sub" id="docModalSub"></p></div>
+        <button type="button" class="icon-btn" data-action="close-doc-modal" aria-label="关闭单据"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <form id="docForm" class="modal-body" novalidate>
+        <fieldset id="orderFields"></fieldset>
+        <div class="form-error" id="docFormError" role="alert" hidden></div>
+      </form>
+      <div class="modal-foot">
+        <strong id="orderTotal" aria-live="polite"></strong>
+        <button type="button" class="btn btn-secondary" data-action="close-doc-modal">取消</button>
+        <button type="submit" form="docForm" class="btn btn-primary" id="docSubmitBtn">确认记账</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 单据详情抽屉 -->
+  <div class="modal-backdrop drawer-backdrop" id="detailModal" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="detailTitle">单据详情</h2>
+          <p class="modal-sub" id="detailSub"></p>
+        </div>
+        <button type="button" class="icon-btn" data-action="close-detail" aria-label="关闭详情">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-action="close-detail">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 商品详情抽屉：档案 + 参考价 + 分仓分位库存 + 最近流水 -->
+  <div class="modal-backdrop drawer-backdrop" id="productDetail" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="productDetailTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="productDetailTitle">商品</h2>
+          <p class="modal-sub" id="productDetailSub"></p>
+        </div>
+        <button type="button" class="icon-btn" data-action="close-product-detail" aria-label="关闭">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="productDetailBody"></div>
+      <div class="modal-foot" id="productDetailFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- 统一线性 SVG 图标库 -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8.2v7.6a1.8 1.8 0 0 1-.9 1.6l-7.2 4.1a1.8 1.8 0 0 1-1.8 0l-7.2-4.1a1.8 1.8 0 0 1-.9-1.6V8.2a1.8 1.8 0 0 1 .9-1.6l7.2-4.1a1.8 1.8 0 0 1 1.8 0l7.2 4.1a1.8 1.8 0 0 1 .9 1.6Z"/><path d="m3.4 7.3 8.6 4.9 8.6-4.9M12 21.5V12.2"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24"><path d="M17 4v15m0 0-4-4m4 4 4-4M7 20V5m0 0L3 9m4-4 4 4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.5l-1.8-5.9-5.7-1.8L10.2 9z"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7.5 9 3 3-3 3M13 15h3.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.2-5L3 9m0-5v5h5M4 13a8 8 0 0 0 14.2 5L21 15m0 5v-5h-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.1 2.5 18a1.8 1.8 0 0 0 1.6 2.7h15.8a1.8 1.8 0 0 0 1.6-2.7L13.7 4.1a2 2 0 0 0-3.4 0Z"/><path d="M12 9.5v4.5M12 17.4h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5a1.5 1.5 0 0 0 1.5 1.5h6.4a1.5 1.5 0 0 0 1.5-1.5L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M21 12v6.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5V12m0 0 4-7h10l4 7m-18 0h5l1.5 2.5h5L16 12h5"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17.5" cy="20" r="1.2"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+    <symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M3 21V9l9-5.5L21 9v12"/><path d="M3 21h18M6.5 21v-8h11v8M6.5 16.5h11"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 9 4.8-9 4.8-9-4.8z"/><path d="m4 12.6 8 4.3 8-4.3M4 16.8l8 4.3 8-4.3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c0-4 3.4-7 7.5-7s7.5 3 7.5 7"/></symbol>
+    <symbol id="i-badge" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M6.2 16.2c.6-1.3 1.6-2 2.8-2s2.2.7 2.8 2M14 10h4M14 13.5h3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5V17"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m4 4 16 16M9.9 5.9c.7-.2 1.4-.4 2.1-.4 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 4M6.3 7.6A17 17 0 0 0 2.5 12S6 18.5 12 18.5c1.4 0 2.7-.4 3.9-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M17.5 14.3c2.1.7 3.5 2.6 3.5 4.9"/></symbol>
+    <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="9" rx="2"/><path d="M7 14h10v6.5H7z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0z"/><path d="M12 16.5V21"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 5.5v-1a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V6.5A1.5 1.5 0 0 1 5.5 5H11"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M3.5 8.5h17M15 13h2.5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12.5 16V7M17 16v-8"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.2"/><path d="M3.5 4v4.2h4.2M12 7.5V12l3 1.8"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  </svg>
+
+  <script src="./provider-icons.js" defer></script>
+  <script src="./warehouse/orders.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./ocr.js" defer></script>
+  <script src="./auth.js" defer></script>
+  <script src="./product-form.js" defer></script>
+  <script src="./ai-models.js" defer></script>
+  <script src="./settings.js" defer></script>
+  <script src="./admin.js" defer></script>
+  <script src="./composer-model-picker.js" defer></script>
+</body>
+</html>

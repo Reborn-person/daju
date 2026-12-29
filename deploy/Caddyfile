@@ -1,0 +1,13 @@
+# 把 inventory.example.com 换成实际域名，并把 DNS A 记录指向服务器公网 IP。
+# Caddy 会自动向 Let's Encrypt 申请并续期 HTTPS 证书，只对外开放 80/443 即可。
+inventory.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8765 {
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+	request_body {
+		max_size 2MB
+	}
+}
